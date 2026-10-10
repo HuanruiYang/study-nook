@@ -1,105 +1,83 @@
-# 手边书房
+# 手边书房 · Study Nook
+把书目、书摘、阅读感受和一闪而过的想法，收进同一个阅读档案。
 
-一个用 React + TypeScript + Vite 制作的个人阅读档案网页。可以记录书架、读后感、书摘、灵感碎片和年度阅读地图。
+**手边书房**是一款面向个人的阅读记录工具。你可以管理自己的书架，在读前、读中、读后留下札记，整理 Kindle 书摘，并通过时间视图和统计回顾阅读过程。界面适配电脑与手机，配置云端服务后，可在不同设备间同步同一账号的阅读记录。
 
-## 本地运行
+[打开网页版](https://huanruiyang.github.io/study-nook/) · [Android 构建与下载](https://github.com/HuanruiYang/study-nook/actions/workflows/build-android-apk.yml) · [反馈问题](https://github.com/HuanruiYang/study-nook/issues)
 
-```bash
-npm install
-npm run dev
-```
+## 适用场景
 
-浏览器打开终端显示的地址，例如：
+- **日常阅读管理**：整理想读、在读和读过的书，记录阅读进度与起止日期。
+- **学习与主题阅读**：围绕一本书持续补充摘录、批注和阶段性理解，为复习、讨论或写作积累材料。
+- **Kindle 书摘整理**：把设备中的摘录集中到对应书目，方便继续补充自己的思考。
+- **随手记录灵感**：在手机上记下零散想法，通过标签或关联书籍进行整理。
+- **阅读回顾**：按时间回看札记，查看书目、笔记条数和字数，了解自己的阅读与记录习惯。
 
-```text
-http://localhost:5173
-```
+项目以个人书目和笔记管理为核心，目前不提供电子书全文阅读、图书下载或多人协作功能。
 
-## 线上打开，不用 npm dev
+## 主要功能
 
-项目已经配置为静态部署版本。上传 GitHub 后可以用 GitHub Pages 或 Vercel 直接打开网页，不需要每次运行 `npm run dev`。
+| 功能 | 说明 |
+| --- | --- |
+| 个人书架 | 添加和编辑书籍，管理阅读状态、页数进度、阅读日期和标签，按书名或作者搜索 |
+| 阅读札记 | 围绕读前、读中、读后留下多条记录，保留不同阶段的理解 |
+| 书摘与批注 | 手动录入摘录，记录页码，并补充自己的感想 |
+| Kindle 导入 | 粘贴 `My Clippings.txt` 内容，预览解析结果，匹配或新建书目，跳过重复摘录 |
+| 灵感碎片 | 独立记录想法，也可以关联某本书，并添加标签 |
+| 时间与统计 | 按月回看札记、查看记录分布，以及各书目的笔记条数和字数 |
+| 账号与同步 | 支持邮箱密码登录；配置 Supabase 后，同一账号可在多台设备间同步 |
 
-### 方式一：GitHub Pages
+## 网页与 App 版本
 
-1. 新建 GitHub 仓库。
-2. 上传项目源码，但不要上传 `node_modules`、`dist`、`.env.local`、`screenshots`。
-3. 进入仓库的 `Settings`。
-4. 点击左侧 `Pages`。
-5. 在 `Build and deployment` 里选择 `GitHub Actions`。
-6. 推送到 `main` 分支后，`.github/workflows/deploy-pages.yml` 会自动构建并发布。
-7. 部署完成后，GitHub 会给出一个网页链接。
+以下状态以当前仓库实现为准。
 
-### 方式二：Vercel
+| 版本 | 当前状态 | 使用方式 |
+| --- | --- | --- |
+| 网页版 | 已实现，适配电脑和手机 | 在浏览器中打开网页地址 |
+| PWA 主屏幕版 | 已加入应用清单、图标与缓存支持 | 从支持的手机浏览器添加到主屏幕或安装 |
+| Android App | 已有 Capacitor 工程和自动打包流程 | 下载成功构建生成的调试版 APK，自行安装测试 |
+| iOS 独立 App | 开发中 | 当前可通过 Safari 使用网页版或添加到主屏幕 |
 
-1. 将项目上传到 GitHub。
-2. 在 Vercel 导入这个仓库。
-3. Framework 选择 `Vite`。
-4. Build Command 使用默认的 `npm run build`。
-5. Output Directory 使用默认的 `dist`。
-6. 点击 Deploy。
+### 安装到手机主屏幕
 
-## 云端生成 Android APK
+1. 在手机浏览器中打开[网页版](https://huanruiyang.github.io/study-nook/)。
+2. iPhone / iPad：在 Safari 中打开分享菜单，选择“添加到主屏幕”。
+3. Android：在支持安装的浏览器中选择“安装应用”或“添加到主屏幕”，具体名称以浏览器显示为准。
+4. 之后可从主屏幕图标进入书房。
 
-项目已经配置 GitHub Actions 自动打包 APK：
+### Android APK
 
-```text
-.github/workflows/build-android-apk.yml
-```
+1. 打开仓库的 [Build Android APK](https://github.com/HuanruiYang/study-nook/actions/workflows/build-android-apk.yml) 工作流。
+2. 选择一次成功的构建，在页面底部的 **Artifacts** 中下载 `study-nook-debug-apk`（可能需要登录 GitHub）。
+3. 解压得到 `app-debug.apk`，传到 Android 手机上安装。
+4. 系统提示时，允许当前安装来源安装应用。
 
-推送到 `main` 分支后，或在 GitHub 仓库页面进入 `Actions` 手动运行 `Build Android APK`，云端会依次执行：
+## 使用方法
 
-```bash
-npm ci
-npm run build
-npx cap sync android
-cd android
-./gradlew assembleDebug
-```
+### 1. 进入书房
 
-构建完成后，在该次 Action 运行页面底部的 `Artifacts` 中下载：
+云端模式下，首次使用选择“注册”，输入邮箱和至少 6 位密码；已有账号直接登录。在其他设备上使用同一账号，即可同步该账号的记录。
 
-```text
-study-nook-debug-apk
-```
+### 2. 建立书架并记录阅读
 
-解压后可以得到调试版安装包：
+1. 在书架中添加书籍，填写书名、作者，选择“想读”“在读”或“读过”。
+2. 打开书籍详情，补充阅读进度、日期等信息。
+3. 写下阅读札记，或添加书摘及自己的批注。
+4. 随时在灵感页记录想法；之后可通过书架搜索、时间视图和统计页回顾。
 
-```text
-app-debug.apk
-```
+### 3. 导入 Kindle 书摘
 
-## 数据存档说明
+1. 获取 Kindle 的 `My Clippings.txt` 文件，并复制其中的文本内容。
+2. 打开“导入 Kindle 书摘”，粘贴文本，点击“解析”。
+3. 检查解析结果，选择要导入的书目后确认导入。
+4. 系统会尝试匹配已有书目，为未匹配的书目新建记录，并跳过重复摘录。
 
-当前项目支持两种模式：
+从单本书的详情页进入导入时，粘贴的摘录会全部归入当前书籍，请仅粘贴这本书的内容。当前解析主要针对中文 Kindle 导出格式，其他语言或格式的兼容性需要进一步验证。
 
-### 演示/本地存档模式
+### 4. 管理账号与同步
 
-如果没有配置 Supabase，或设置：
+在“账号”页面可以查看登录邮箱、本机记录数量，并使用“立即同步”或“退出并切换账号”。云端模式会在登录、回到页面等时机检查更新，新增和修改的记录也会尝试写入云端。
 
-```text
-VITE_DEV_MODE=true
-```
+## 反馈与后续完善
 
-网页会自动进入演示模式。输入任意邮箱即可进入，数据保存在当前浏览器的 `localStorage` 里。
-
-这种方式适合课程展示和个人本机使用，但换电脑、换浏览器后数据不会自动同步。
-
-### 云端存档模式
-
-如果要真正做到账号登录后线上存档，需要配置 Supabase：
-
-```text
-VITE_SUPABASE_URL=你的 Supabase 项目地址
-VITE_SUPABASE_ANON_KEY=你的 Supabase anon key
-VITE_DEV_MODE=false
-```
-
-云端同步已经接入：页面会先使用本机缓存保持快速响应，登录后从 Supabase 拉取书目、阅读感受、书摘和灵感碎片；新增、编辑、删除会同步写回云端，从而支持多端使用。
-
-首次配置 Supabase 时，需要在 Supabase 的 SQL Editor 中执行：
-
-```text
-supabase/schema.sql
-```
-
-同时在 Supabase Auth 的 URL Configuration 中，把你的线上域名加入 `Site URL` / `Redirect URLs`，否则邮件登录链接可能无法正确返回应用。
+欢迎通过 [Issues](https://github.com/HuanruiYang/study-nook/issues) 提交问题或建议。反馈时请说明使用的是网页版、PWA 还是 Android APK，并附上设备、浏览器及复现步骤。
