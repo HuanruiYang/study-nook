@@ -45,9 +45,9 @@ export default function BookDetail() {
   const [showQuoteForm, setShowQuoteForm] = useState(params.get('tab') === 'quotes' && params.has('new'))
   const [showKindleImporter, setShowKindleImporter] = useState(false)
   const [editingQuote, setEditingQuote] = useState<Quote>()
-  const [quoteContent, setQuoteContent] = useDraft(`nook-quote:${user?.id}:${id}:content`)
-  const [quoteReflection, setQuoteReflection] = useDraft(`nook-quote:${user?.id}:${id}:reflection`)
-  const [quotePage, setQuotePage] = useDraft(`nook-quote:${user?.id}:${id}:page`)
+  const [quoteContent, setQuoteContent] = useDraft(`nook-quote:${user?.id}:${id}${editingQuote ? `:${editingQuote.id}` : ''}:content`)
+  const [quoteReflection, setQuoteReflection] = useDraft(`nook-quote:${user?.id}:${id}${editingQuote ? `:${editingQuote.id}` : ''}:reflection`)
+  const [quotePage, setQuotePage] = useDraft(`nook-quote:${user?.id}:${id}${editingQuote ? `:${editingQuote.id}` : ''}:page`)
   const [sparkInput, setSparkInput] = useState('')
   const [sparkTags, setSparkTags] = useState<string[]>([])
 
@@ -210,7 +210,7 @@ export default function BookDetail() {
                 <input type="number" placeholder="页码" value={quotePage} onChange={e => setQuotePage(e.target.value)}
                   className="w-20 bg-transparent border-b border-black/20 pb-1 text-sm text-[#3D3A32] outline-none placeholder-[#7A7468]" />
                 <div className="flex gap-2 ml-auto">
-                  <button onClick={() => setShowQuoteForm(false)} className="px-4 py-1.5 text-sm text-[#7A7468] hover:text-[#3D3A32]">取消</button>
+                  <button onClick={() => { setShowQuoteForm(false); setEditingQuote(undefined) }} className="px-4 py-1.5 text-sm text-[#7A7468] hover:text-[#3D3A32]">取消</button>
                   <button onClick={handleAddQuote} disabled={!quoteContent.trim()}
                     className="px-4 py-1.5 text-sm bg-[#3D3A32] text-[#F5F2EB] rounded-lg disabled:opacity-40 hover:bg-[#5a564d]">保存</button>
                 </div>
@@ -222,7 +222,7 @@ export default function BookDetail() {
                 className="rounded-[8px] border border-[#3D3A32]/30 px-3 py-2 text-[13px] text-[#3D3A32] transition-colors hover:border-[#3D3A32] md:px-4 md:py-1.5 md:text-sm">
                 导入 Kindle 书摘
               </button>
-              <button onClick={() => setShowQuoteForm(true)}
+              <button onClick={() => { setEditingQuote(undefined); setShowQuoteForm(true) }}
                 className="rounded-[8px] bg-[#3D3A32] px-3 py-2 text-[13px] text-[#F5F2EB] transition-colors hover:bg-[#5a564d] md:px-4 md:py-1.5 md:text-sm">
                 + 手动添加
               </button>
@@ -231,7 +231,7 @@ export default function BookDetail() {
           {quotes.length === 0 && !showKindleImporter && (
             <p className="text-[14px] text-[#7A7468] py-4">还没有书摘。</p>
           )}
-          {quotes.map(q => <div id={q.id} key={q.id}><QuoteCard quote={q} onEdit={() => { setEditingQuote(q); setQuoteContent(q.content); setQuoteReflection(q.reflection ?? ''); setQuotePage(String(q.page ?? '')); setShowQuoteForm(true) }} onDelete={id => { deleteQuote(id); refreshQuotes() }} /></div>)}
+          {quotes.map(q => <div id={q.id} key={q.id}><QuoteCard quote={q} onEdit={() => { Object.entries({ content: q.content, reflection: q.reflection ?? '', page: String(q.page ?? '') }).forEach(([field, value]) => { const key = `nook-quote:${user?.id}:${id}:${q.id}:${field}`; if (localStorage.getItem(key) === null) localStorage.setItem(key, value) }); setEditingQuote(q); setShowQuoteForm(true) }} onDelete={id => { deleteQuote(id); refreshQuotes() }} /></div>)}
         </div>
       )}
 
