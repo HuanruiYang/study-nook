@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { readingStatus, withReadingStatus, pauseReason, type ReadingStatus } from '../lib/reading'
 import type { Book } from '../types'
 import { SPINE_COLORS } from '../lib/colors'
 
@@ -8,12 +9,13 @@ interface Props {
   onCancel: () => void
 }
 
-type Status = Book['status']
+type Status = ReadingStatus
 
 const STATUS_OPTIONS: { key: Status; label: string }[] = [
   { key: 'want', label: '想读' },
   { key: 'reading', label: '在读' },
-  { key: 'done', label: '读过' },
+  { key: 'paused', label: '暂放' },
+  { key: 'done', label: '已读' },
 ]
 
 function toDateInput(iso?: string) { return iso ? iso.slice(0, 10) : '' }
@@ -23,7 +25,8 @@ export default function BookEditForm({ book, onSave, onCancel }: Props) {
   const [title, setTitle] = useState(book.title)
   const [author, setAuthor] = useState(book.author)
   const [translator, setTranslator] = useState(book.translator ?? '')
-  const [status, setStatus] = useState<Status>(book.status)
+  const [status, setStatus] = useState<Status>(readingStatus(book))
+  const [reason, setReason] = useState(pauseReason(book))
   const [coverColor, setCoverColor] = useState(book.cover_color)
   const [currentPage, setCurrentPage] = useState(String(book.current_page ?? ''))
   const [totalPages, setTotalPages] = useState(String(book.total_pages ?? ''))
@@ -40,21 +43,21 @@ export default function BookEditForm({ book, onSave, onCancel }: Props) {
   }
 
   function calcProgress() {
+    if (status === 'done') return 100
     const cur = parseInt(currentPage)
     const tot = parseInt(totalPages)
     if (cur > 0 && tot > 0) return Math.min(100, Math.round((cur / tot) * 100))
-    return status === 'done' ? 100 : undefined
+    return book.progress
   }
 
   function handleSave() {
     if (!title.trim() || !author.trim()) return
     const now = new Date().toISOString()
     const updated: Book = {
-      ...book,
+      ...withReadingStatus(book, status, reason),
       title: title.trim(),
       author: author.trim(),
       translator: translator.trim() || undefined,
-      status,
       cover_color: coverColor,
       current_page: currentPage ? parseInt(currentPage) : undefined,
       total_pages: totalPages ? parseInt(totalPages) : undefined,
@@ -94,6 +97,7 @@ export default function BookEditForm({ book, onSave, onCancel }: Props) {
         </div>
       </div>
 
+      {status === 'paused' && <textarea aria-label="暂放原因" value={reason} onChange={e => setReason(e.target.value)} placeholder="暂放原因（选填）" className="field mb-4 w-full rounded-lg p-3" />}
       {/* Dates */}
       {status !== 'want' && (
         <div className="mb-3 grid grid-cols-2 gap-3 md:mb-4 md:gap-4">

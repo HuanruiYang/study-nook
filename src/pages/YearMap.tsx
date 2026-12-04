@@ -1,22 +1,25 @@
 import { useMemo } from 'react'
-import { getBooks, getQuotes, getReviewLayers } from '../lib/localStore'
+import { useLibrary } from '../hooks/useLibrary'
+import { getBooks, getQuotes, getReviewLayers, getSparks } from '../lib/localStore'
 
 function textLength(text?: string) {
   return text?.replace(/\s/g, '').length ?? 0
 }
 
 export default function YearMap() {
-  const books = useMemo(() => getBooks(), [])
+  const version = useLibrary()
+  const books = useMemo(() => getBooks(), [version])
   const thisMonth = new Date().toISOString().slice(0, 7)
 
   const bookStats = useMemo(() => {
     return books.map(book => {
       const reviews = getReviewLayers(book.id)
       const quotes = getQuotes(book.id)
-      const noteCount = reviews.length + quotes.length
+      const sparks = getSparks(book.id)
+      const noteCount = reviews.length + quotes.length + sparks.length
       const wordCount =
         reviews.reduce((sum, r) => sum + r.word_count, 0) +
-        quotes.reduce((sum, q) => sum + textLength(q.content) + textLength(q.reflection), 0)
+        quotes.reduce((sum, q) => sum + textLength(q.content) + textLength(q.reflection), 0) + sparks.reduce((sum, s) => sum + textLength(s.content), 0)
       return { book, noteCount, wordCount }
     }).sort((a, b) => b.noteCount - a.noteCount || b.wordCount - a.wordCount)
   }, [books])
@@ -24,7 +27,8 @@ export default function YearMap() {
   const monthStats = useMemo(() => {
     const map = new Map<string, number>()
     books.forEach(book => {
-      const date = book.finished_at ?? book.started_at ?? book.created_at
+      const date = book.status === 'done' ? book.finished_at : undefined
+      if (!date) return
       const key = date.slice(0, 7)
       map.set(key, (map.get(key) ?? 0) + 1)
     })
@@ -34,7 +38,8 @@ export default function YearMap() {
   const totalNotes = bookStats.reduce((sum, item) => sum + item.noteCount, 0)
   const totalWords = bookStats.reduce((sum, item) => sum + item.wordCount, 0)
   const monthBooks = books.filter(book => {
-    const date = book.finished_at ?? book.started_at ?? book.created_at
+    const date = book.status === 'done' ? book.finished_at : undefined
+      if (!date) return
     return date.slice(0, 7) === thisMonth
   }).length
   const maxMonth = Math.max(1, ...monthStats.map(([, count]) => count))
@@ -50,8 +55,8 @@ export default function YearMap() {
 
       <section className="mb-3 grid grid-cols-2 gap-2 md:mb-6 md:gap-4 lg:grid-cols-4">
         {[
-          { icon: '▱', label: '累计阅读', value: books.length, unit: '本', color: '#4E7658' },
-          { icon: '▣', label: '本月阅读', value: monthBooks, unit: '本', color: '#C49A2B' },
+          { icon: '▱', label: '书架藏书', value: books.length, unit: '本', color: '#4E7658' },
+          { icon: '▣', label: '本月读完', value: monthBooks, unit: '本', color: '#C49A2B' },
           { icon: '✎', label: '札记', value: totalNotes, unit: '条', color: '#C85F4C' },
           { icon: 'T', label: '总字数', value: totalWords, unit: '字', color: '#376D93' },
         ].map(card => (
@@ -69,7 +74,7 @@ export default function YearMap() {
 
       <section className="grid gap-3 md:gap-6 lg:grid-cols-2">
         <div className="warm-card rounded-[8px] p-2.5 md:p-6">
-          <h2 className="serif-title mb-3 text-[17px] font-semibold text-[#26241F] md:mb-7 md:text-[23px]">时间 · 阅读书目（月）</h2>
+          <h2 className="serif-title mb-3 text-[17px] font-semibold text-[#26241F] md:mb-7 md:text-[23px]">时间 · 读完书目（月）</h2>
           <div className="space-y-3 md:space-y-6">
             {monthStats.map(([month, count]) => (
               <div key={month} className="grid grid-cols-[72px_1fr_36px] items-center gap-3 text-[12px] md:grid-cols-[88px_1fr_42px] md:gap-6 md:text-[15px]">

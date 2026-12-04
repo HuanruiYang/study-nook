@@ -63,10 +63,12 @@ export default function RequireAuth() {
     }
 
     window.addEventListener('focus', syncIfStale)
+    window.addEventListener('online', syncIfStale)
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       window.removeEventListener('focus', syncIfStale)
+      window.removeEventListener('online', syncIfStale)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [loading, user])

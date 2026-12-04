@@ -4,6 +4,7 @@ import type { ReviewLayer } from '../types'
 interface Props {
   layer: ReviewLayer
   onDelete: (id: string) => void
+  onEdit?: () => void
 }
 
 function renderContent(text: string) {
@@ -21,7 +22,7 @@ const STAGE_LABELS: Record<NonNullable<ReviewLayer['stage']>, string> = {
   after: '读之后',
 }
 
-export default function ReviewLayerCard({ layer, onDelete }: Props) {
+export default function ReviewLayerCard({ layer, onDelete, onEdit }: Props) {
   const isLong = layer.word_count > 300
   const [expanded, setExpanded] = useState(!isLong)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -48,6 +49,7 @@ export default function ReviewLayerCard({ layer, onDelete }: Props) {
           <span className="text-[11px] text-[#7A7468] md:text-[12px]">{date}</span>
         </div>
         <div className="flex items-center gap-2">
+          {onEdit && <button onClick={onEdit} className="text-xs text-[#746E62]">编辑</button>}
           {confirmDelete ? (
             <>
               <button onClick={() => onDelete(layer.id)} className="text-[11px] text-[#C5705A] hover:underline">确认删除</button>

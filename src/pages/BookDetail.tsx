@@ -1,6 +1,11 @@
 import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
 import { v4 as uuid } from 'uuid'
+import { useEffect } from 'react'
+import { useDraft } from '../hooks/useDraft'
+import { useLibrary } from '../hooks/useLibrary'
+import { readingStatus, STATUS_LABEL, pauseReason } from '../lib/reading'
+import type { ReviewLayer } from '../types'
 import type { Book, Quote, Spark } from '../types'
 import {
   getBook, saveBook,
@@ -19,28 +24,36 @@ import KindleImporter from '../components/KindleImporter'
 
 type Tab = 'reviews' | 'quotes' | 'sparks'
 
-const STATUS_LABEL = { want: '想读', reading: '在读', done: '读过' }
+
 
 export default function BookDetail() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const [params] = useSearchParams()
+  useLibrary()
+  const [editingLayer, setEditingLayer] = useState<ReviewLayer>()
 
-  const [book, setBook] = useState<Book | undefined>(() => id ? getBook(id) : undefined)
-  const [showEdit, setShowEdit] = useState(false)
-  const [tab, setTab] = useState<Tab>('reviews')
+  const book = id ? getBook(id) : undefined
+  const [showEdit, setShowEdit] = useState(params.has('edit'))
+  const [tab, setTab] = useState<Tab>(params.get('tab') === 'quotes' ? 'quotes' : params.get('tab') === 'sparks' ? 'sparks' : 'reviews')
 
-  const [layers, setLayers] = useState(() => id ? getReviewLayers(id) : [])
-  const [quotes, setQuotes] = useState(() => id ? getQuotes(id) : [])
-  const [sparks, setSparks] = useState(() => id ? getSparks(id) : [])
+  const layers = id ? getReviewLayers(id) : []
+  const quotes = id ? getQuotes(id) : []
+  const sparks = id ? getSparks(id) : []
 
-  const [showEditor, setShowEditor] = useState(false)
-  const [showQuoteForm, setShowQuoteForm] = useState(false)
+  const [showEditor, setShowEditor] = useState(params.get('tab') !== 'quotes' && params.has('new'))
+  const [showQuoteForm, setShowQuoteForm] = useState(params.get('tab') === 'quotes' && params.has('new'))
   const [showKindleImporter, setShowKindleImporter] = useState(false)
-  const [quoteContent, setQuoteContent] = useState('')
-  const [quoteReflection, setQuoteReflection] = useState('')
-  const [quotePage, setQuotePage] = useState('')
+  const [editingQuote, setEditingQuote] = useState<Quote>()
+  const [quoteContent, setQuoteContent] = useDraft(`nook-quote:${user?.id}:${id}:content`)
+  const [quoteReflection, setQuoteReflection] = useDraft(`nook-quote:${user?.id}:${id}:reflection`)
+  const [quotePage, setQuotePage] = useDraft(`nook-quote:${user?.id}:${id}:page`)
   const [sparkInput, setSparkInput] = useState('')
   const [sparkTags, setSparkTags] = useState<string[]>([])
+
+  useEffect(() => {
+    if (params.get('note')) document.getElementById(params.get('note')!)?.scrollIntoView({ block: 'center' })
+  }, [params])
 
   if (!book) {
     return (
@@ -51,22 +64,23 @@ export default function BookDetail() {
     )
   }
 
-  function handleSaveBook(updated: Book) { saveBook(updated); setBook(updated); setShowEdit(false) }
-  function refreshLayers() { setLayers(getReviewLayers(id!)) }
-  function refreshQuotes() { setQuotes(getQuotes(id!)) }
-  function refreshSparks() { setSparks(getSparks(id!)) }
+  function handleSaveBook(updated: Book) { saveBook(updated); setShowEdit(false) }
+  function refreshLayers() { /* Store events refresh the library. */ }
+  function refreshQuotes() { /* Store events refresh the library. */ }
+  function refreshSparks() { /* Store events refresh the library. */ }
 
   function handleAddQuote() {
     if (!quoteContent.trim()) return
     saveQuote({
-      id: uuid(), user_id: user!.id, book_id: id!,
+      ...editingQuote,
+      id: editingQuote?.id ?? uuid(), user_id: user!.id, book_id: id!,
       content: quoteContent.trim(),
       reflection: quoteReflection.trim() || undefined,
       page: quotePage ? parseInt(quotePage) : undefined,
-      source: 'manual',
-      created_at: new Date().toISOString(),
+      source: editingQuote?.source ?? 'manual',
+      created_at: editingQuote?.created_at ?? new Date().toISOString(),
     } as Quote)
-    setQuoteContent(''); setQuoteReflection(''); setQuotePage('')
+    setQuoteContent(''); setQuoteReflection(''); setQuotePage(''); setEditingQuote(undefined)
     setShowQuoteForm(false)
     refreshQuotes()
   }
@@ -115,7 +129,7 @@ export default function BookDetail() {
             <div className="mt-1.5 flex flex-wrap items-center gap-2 md:gap-3">
               <span className="text-[11px] px-2 py-0.5 rounded-full"
                 style={{ backgroundColor: book.cover_color + '33', color: '#7A7468' }}>
-                {STATUS_LABEL[book.status]}
+                {STATUS_LABEL[readingStatus(book)]}
               </span>
               {finishedDate && <span className="text-[12px] text-[#7A7468]">读完于 {finishedDate}</span>}
             </div>
@@ -134,10 +148,11 @@ export default function BookDetail() {
         </div>
       )}
 
+      {readingStatus(book) === 'paused' && <p className="mb-4 text-sm text-[#746E62]">暂放原因：{pauseReason(book) || '未填写'} · 可在编辑中恢复阅读</p>}
       {/* Tabs */}
       <div className="mobile-scroll mb-3 flex border-b border-black/10 md:mb-6 md:overflow-visible">
         {([
-          { key: 'reviews', label: `阅读感受${layers.length ? ` (${layers.length})` : ''}` },
+          { key: 'reviews', label: `想法${layers.length ? ` (${layers.length})` : ''}` },
           { key: 'quotes', label: `书摘${quotes.length ? ` (${quotes.length})` : ''}` },
           { key: 'sparks', label: `灵感${sparks.length ? ` (${sparks.length})` : ''}` },
         ] as { key: Tab; label: string }[]).map(t => (
@@ -155,21 +170,21 @@ export default function BookDetail() {
         <div>
           <div className="mb-2.5 grid gap-2.5 md:mb-4 md:gap-4">
             {layers.length === 0 && !showEditor && (
-              <p className="py-3 text-[13px] text-[#7A7468] md:py-4 md:text-[14px]">还没有阅读感受。可以先写下读之前的期待，也可以记录阅读之中的触动或读之后的回声。</p>
+              <p className="py-3 text-[13px] text-[#7A7468] md:py-4 md:text-[14px]">还没有想法。可以先写下读之前的期待，也可以记录阅读之中的触动或读之后的回声。</p>
             )}
             {layers.slice().sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
               .map(l => (
-                <ReviewLayerCard key={l.id} layer={l} onDelete={id => { deleteReviewLayer(id); refreshLayers() }} />
+                <div id={l.id} key={l.id}><ReviewLayerCard layer={l} onEdit={() => { setEditingLayer(l); setShowEditor(true) }} onDelete={id => { deleteReviewLayer(id); refreshLayers() }} /></div>
               ))}
           </div>
           {showEditor ? (
-            <ReviewEditor bookId={id!} bookColor={book.cover_color} userId={user!.id}
-              onSave={layer => { saveReviewLayer(layer); refreshLayers(); setShowEditor(false) }}
-              onCancel={() => setShowEditor(false)} />
+            <ReviewEditor key={editingLayer?.id ?? "new"} initial={editingLayer} bookId={id!} bookColor={book.cover_color} userId={user!.id}
+              onSave={layer => { saveReviewLayer(layer); refreshLayers(); setShowEditor(false); setEditingLayer(undefined) }}
+              onCancel={() => { setShowEditor(false); setEditingLayer(undefined) }} />
           ) : (
-            <button onClick={() => setShowEditor(true)}
+            <button onClick={() => { setEditingLayer(undefined); setShowEditor(true) }}
               className="w-full rounded-[8px] border border-dashed border-black/20 py-2.5 text-[13px] text-[#7A7468] transition-colors hover:border-[#3D3A32] hover:text-[#3D3A32] md:py-3 md:text-[14px]">
-              记录一条阅读感受
+              记录一条想法
             </button>
           )}
         </div>
@@ -216,7 +231,7 @@ export default function BookDetail() {
           {quotes.length === 0 && !showKindleImporter && (
             <p className="text-[14px] text-[#7A7468] py-4">还没有书摘。</p>
           )}
-          {quotes.map(q => <QuoteCard key={q.id} quote={q} onDelete={id => { deleteQuote(id); refreshQuotes() }} />)}
+          {quotes.map(q => <div id={q.id} key={q.id}><QuoteCard quote={q} onEdit={() => { setEditingQuote(q); setQuoteContent(q.content); setQuoteReflection(q.reflection ?? ''); setQuotePage(String(q.page ?? '')); setShowQuoteForm(true) }} onDelete={id => { deleteQuote(id); refreshQuotes() }} /></div>)}
         </div>
       )}
 
@@ -237,7 +252,7 @@ export default function BookDetail() {
             <TagInput tags={sparkTags} onChange={setSparkTags} placeholder="打标签：输入后按 Enter 或逗号确认" />
           </div>
           {sparks.length === 0 && <p className="text-[14px] text-[#7A7468] py-4">还没有关联记录。</p>}
-          {sparks.map(s => <SparkItem key={s.id} spark={s} onDelete={id => { deleteSpark(id); refreshSparks() }} />)}
+          {sparks.map(s => <div key={s.id} id={s.id}><SparkItem spark={s} onDelete={id => { deleteSpark(id); refreshSparks() }} /></div>)}
         </div>
       )}
     </div>

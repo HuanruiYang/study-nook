@@ -3,8 +3,8 @@ import { useAuth } from '../../hooks/useAuth'
 import OpenBookLogo from '../OpenBookLogo'
 
 const MAIN_ITEMS = [
-  { to: '/', label: '阅读随感', icon: '⌂', end: true },
-  { to: '/shelf/time', label: '阅读札记', icon: '▣', end: true },
+  { to: '/', label: '聚焦', icon: '⌂', end: true },
+  { to: '/shelf/time', label: '笔记', icon: '▣', end: true },
   { to: '/shelf/books', label: '书架', icon: '▤', end: true },
   { to: '/year', label: '统计', icon: '▥', end: true },
   { to: '/account', label: '账号', icon: '●', end: true },

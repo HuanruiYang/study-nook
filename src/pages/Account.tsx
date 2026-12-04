@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { isDevMode } from '../hooks/useAuth'
-import { getAllSparks, getBooks, getQuotes, getReviewLayers, syncCloudLibrary } from '../lib/localStore'
+import { getAllSparks, getBooks, getQuotes, getReviewLayers, getSparks, syncCloudLibrary } from '../lib/localStore'
+import { useLibrary } from '../hooks/useLibrary'
+import { readingStatus } from '../lib/reading'
 import OpenBookLogo from '../components/OpenBookLogo'
 
 function countBookNotes(bookId: string) {
-  return getReviewLayers(bookId).length + getQuotes(bookId).length
+  return getReviewLayers(bookId).length + getQuotes(bookId).length + getSparks(bookId).length
 }
 
 export default function Account() {
@@ -14,17 +16,17 @@ export default function Account() {
   const navigate = useNavigate()
   const [syncing, setSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState('')
-  const [statsVersion, setStatsVersion] = useState(0)
+  const statsVersion = useLibrary()
 
   const stats = useMemo(() => {
     const books = getBooks()
     const noteCount = books.reduce((sum, book) => sum + countBookNotes(book.id), 0)
-    const sparkCount = getAllSparks().length
+    const sparkCount = getAllSparks().filter(item => item.book_id).length
     return {
       books: books.length,
       notes: noteCount,
       sparks: sparkCount,
-      reading: books.filter(book => book.status === 'reading').length,
+      reading: books.filter(book => readingStatus(book) === 'reading').length,
     }
   }, [statsVersion])
 
@@ -35,7 +37,6 @@ export default function Account() {
     setSyncMessage('')
     try {
       await syncCloudLibrary(user.id)
-      setStatsVersion(version => version + 1)
       setSyncMessage(`已同步 · ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`)
     } catch {
       setSyncMessage('同步失败，请稍后再试')
@@ -107,6 +108,7 @@ export default function Account() {
         </div>
 
         <aside className="warm-card h-fit rounded-[8px] p-4 md:p-6">
+          <button onClick={() => navigate('/sparks')} className="ghost-button mb-5 w-full rounded-lg py-3 text-sm">开发笔记 →</button>
           <h2 className="text-[16px] font-semibold text-[#26241F]">切换账号</h2>
           <p className="mt-2 text-[13px] leading-relaxed text-[#6F6A60]">
             退出后会回到登录页。本机缓存会按账号隔离保存，换回同一账号时会继续同步该账号的数据。
@@ -115,7 +117,7 @@ export default function Account() {
             退出并切换账号
           </button>
           <button onClick={() => navigate('/shelf/time')} className="ghost-button mt-3 w-full rounded-[8px] py-3 text-[14px]">
-            返回阅读札记
+            返回笔记
           </button>
         </aside>
       </section>

@@ -28,22 +28,21 @@ function makeDevSession(email: string): Session {
   return { user, access_token: 'dev', refresh_token: 'dev', expires_in: 999999, token_type: 'bearer' } as Session
 }
 
+let cachedSession: Session | null = null
+function initialSession() {
+  if (DEV_MODE) {
+    const email = localStorage.getItem(DEV_SESSION_KEY)
+    return email ? makeDevSession(email) : null
+  }
+  return cachedSession
+}
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null)
-  const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState<User | null>(() => initialSession()?.user ?? null)
+  const [session, setSession] = useState<Session | null>(() => initialSession())
+  const [loading, setLoading] = useState(!DEV_MODE)
 
   useEffect(() => {
-    if (DEV_MODE) {
-      const stored = localStorage.getItem(DEV_SESSION_KEY)
-      if (stored) {
-        const sess = makeDevSession(stored)
-        setSession(sess)
-        setUser(sess.user)
-      }
-      setLoading(false)
-      return
-    }
+    if (DEV_MODE) return
 
     async function loadSession() {
       const code = new URLSearchParams(window.location.search).get('code')
@@ -54,6 +53,7 @@ export function useAuth() {
       }
 
       const { data: { session } } = await supabase.auth.getSession()
+      cachedSession = session
       setSession(session)
       setUser(session?.user ?? null)
       setLoading(false)
@@ -62,6 +62,7 @@ export function useAuth() {
     void loadSession()
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      cachedSession = session
       setSession(session)
       setUser(session?.user ?? null)
       setLoading(false)
@@ -74,7 +75,8 @@ export function useAuth() {
     if (DEV_MODE) {
       localStorage.setItem(DEV_SESSION_KEY, email)
       const sess = makeDevSession(email)
-      setSession(sess)
+      cachedSession = sess
+        setSession(sess)
       setUser(sess.user)
       return { error: null, session: sess }
     }
@@ -85,6 +87,7 @@ export function useAuth() {
     })
 
     if (data.session) {
+      cachedSession = data.session
       setSession(data.session)
       setUser(data.session.user)
     }
@@ -96,7 +99,8 @@ export function useAuth() {
     if (DEV_MODE) {
       localStorage.setItem(DEV_SESSION_KEY, email)
       const sess = makeDevSession(email)
-      setSession(sess)
+      cachedSession = sess
+        setSession(sess)
       setUser(sess.user)
       return { error: null, session: sess }
     }
@@ -107,6 +111,7 @@ export function useAuth() {
     })
 
     if (data.session) {
+      cachedSession = data.session
       setSession(data.session)
       setUser(data.session.user)
     }
@@ -117,6 +122,7 @@ export function useAuth() {
   async function signOut() {
     if (DEV_MODE) {
       localStorage.removeItem(DEV_SESSION_KEY)
+      cachedSession = null
       setSession(null)
       setUser(null)
       return

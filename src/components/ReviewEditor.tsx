@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid'
 import type { ReviewLayer } from '../types'
 
 interface Props {
+  initial?: ReviewLayer
   bookId: string
   bookColor: string
   userId: string
@@ -17,11 +18,13 @@ const STAGES: Array<{ key: NonNullable<ReviewLayer['stage']>; label: string; hin
   { key: 'after', label: '读之后', hint: '读完后的回声和改变' },
 ]
 
-export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCancel }: Props) {
-  const [stage, setStage] = useState<NonNullable<ReviewLayer['stage']>>('during')
-  const [label, setLabel] = useState('')
-  const [content, setContent] = useState('')
-  const [color, setColor] = useState(bookColor)
+export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCancel, initial }: Props) {
+  const [stage, setStage] = useState<NonNullable<ReviewLayer['stage']>>(initial?.stage ?? 'during')
+  const [label, setLabel] = useState(initial?.label ?? '')
+  const draftKey = `nook-draft:${userId}:${bookId}:${initial?.id ?? 'new'}`
+  const [content, setContent] = useState(() => localStorage.getItem(draftKey) ?? initial?.content ?? '')
+  useEffect(() => { localStorage.setItem(draftKey, content) }, [draftKey, content])
+  const [color, setColor] = useState(initial?.color ?? bookColor)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -31,13 +34,14 @@ export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCanc
     el.style.height = el.scrollHeight + 'px'
   }, [content])
 
-  const wordCount = (content.match(/[一-龥]/g) ?? []).length
+  const wordCount = content.replace(/\s/g, '').length
 
   function handleSave() {
     if (!content.trim()) return
     const stageLabel = STAGES.find(s => s.key === stage)?.label ?? '阅读感受'
+    localStorage.removeItem(draftKey)
     onSave({
-      id: uuid(),
+      id: initial?.id ?? uuid(),
       user_id: userId,
       book_id: bookId,
       stage,
@@ -45,7 +49,7 @@ export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCanc
       color,
       content: content.trim(),
       word_count: wordCount,
-      created_at: new Date().toISOString(),
+      created_at: initial?.created_at ?? new Date().toISOString(),
     })
   }
 

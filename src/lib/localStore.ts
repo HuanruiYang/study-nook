@@ -53,57 +53,28 @@ function cloudEnabled() {
   return Boolean(activeUserId() && hasSupabaseConfig && !DEV_MODE)
 }
 
+type Pending = { token: string; table: TableName; id: string; row?: unknown; field?: string }
+const PENDING_KEY = 'shufang_pending_v1'
+export const SYNC_STATUS_EVENT = 'shufang-sync-status'
+let syncState = { busy: false, error: '', lastSuccess: '' }
+export function getSyncState() { return { ...syncState, lastSuccess: syncState.lastSuccess || localStorage.getItem(scopedKey('shufang_last_sync')) || '', pending: load<Pending>(PENDING_KEY).length } }
+function statusChanged() { window.dispatchEvent(new Event(SYNC_STATUS_EVENT)) }
+function queueOperation(table: TableName, id: string, row?: unknown, field?: string) {
+  const operations = load<Pending>(PENDING_KEY).filter(op => !(op.table === table && op.id === id && op.field === field))
+  operations.push({ token: crypto.randomUUID(), table, id, row, field })
+  save(PENDING_KEY, operations)
+  notifyLibrarySynced()
+  statusChanged()
+  if (cloudEnabled()) void syncCloudLibrary(activeUserId()!).catch(() => {})
+}
 async function upsertRemote<T extends TableName>(table: T, item: TableRow<T>) {
-  if (!cloudEnabled()) return
-  const { error } = await supabase.from(table).upsert(item as never)
-  if (error) console.warn(`[sync] Failed to upsert ${table}`, error)
+  queueOperation(table, item.id, item)
 }
-
 async function upsertRemoteMany<T extends TableName>(table: T, items: TableRow<T>[]) {
-  if (!cloudEnabled() || items.length === 0) return
-  const { error } = await supabase.from(table).upsert(items as never)
-  if (error) console.warn(`[sync] Failed to upsert ${table}`, error)
+  items.forEach(item => queueOperation(table, item.id, item))
 }
-
-async function deleteRemote(table: TableName, id: string) {
-  if (!cloudEnabled()) return
-  const { error } = await supabase.from(table).delete().eq('id', id)
-  if (error) console.warn(`[sync] Failed to delete ${table}`, error)
-}
-
-async function deleteRemoteWhere(table: TableName, field: string, value: string) {
-  if (!cloudEnabled()) return
-  const { error } = await supabase.from(table).delete().eq(field, value)
-  if (error) console.warn(`[sync] Failed to delete ${table}`, error)
-}
-
-function mergeById<T extends { id: string }>(
-  localItems: T[],
-  remoteItems: T[],
-  newerValue?: (item: T) => string | undefined
-) {
-  const map = new Map<string, T>()
-  for (const item of localItems) map.set(item.id, item)
-  for (const item of remoteItems) {
-    const existing = map.get(item.id)
-    if (!existing) {
-      map.set(item.id, item)
-      continue
-    }
-    if (!newerValue) {
-      map.set(item.id, item)
-      continue
-    }
-    const existingTime = new Date(newerValue(existing) ?? 0).getTime()
-    const remoteTime = new Date(newerValue(item) ?? 0).getTime()
-    map.set(item.id, remoteTime >= existingTime ? item : existing)
-  }
-  return [...map.values()]
-}
-
-function assignUserId<T extends { user_id: string }>(items: T[], userId: string): T[] {
-  return items.map(item => item.user_id === userId ? item : { ...item, user_id: userId })
-}
+async function deleteRemote(table: TableName, id: string) { queueOperation(table, id) }
+async function deleteRemoteWhere(table: TableName, field: string, id: string) { queueOperation(table, id, undefined, field) }
 
 function migrateLegacyData(userId: string) {
   if (localStorage.getItem(LEGACY_MIGRATED_KEY)) return
@@ -126,49 +97,70 @@ export function setActiveLibraryUser(userId: string | null) {
   }
 }
 
-export async function syncCloudLibrary(userId: string) {
+let syncPromise: Promise<void> | undefined
+let syncUserId: string | undefined
+export function syncCloudLibrary(userId: string): Promise<void> {
+  if (syncPromise) {
+    if (syncUserId === userId) return syncPromise
+    return syncPromise.catch(() => {}).then(() => activeUserId() === userId ? syncCloudLibrary(userId) : undefined)
+  }
   setActiveLibraryUser(userId)
-  if (!cloudEnabled()) return
-
+  if (!cloudEnabled()) return Promise.resolve()
+  syncUserId = userId
+  syncPromise = performSync(userId).finally(() => { syncPromise = undefined; syncUserId = undefined })
+  return syncPromise
+}
+async function performSync(userId: string) {
+  const belongsToUser = () => activeUserId() === userId
+  syncState = { ...syncState, busy: true, error: '' }; statusChanged()
   try {
-    const [booksRes, reviewsRes, quotesRes, sparksRes] = await Promise.all([
-      supabase.from('books').select('*').eq('user_id', userId),
-      supabase.from('review_layers').select('*').eq('user_id', userId),
-      supabase.from('quotes').select('*').eq('user_id', userId),
-      supabase.from('sparks').select('*').eq('user_id', userId),
-    ])
-
-    const results = [booksRes, reviewsRes, quotesRes, sparksRes]
-    const firstError = results.find(res => res.error)?.error
-    if (firstError) throw firstError
-
-    const localBooks = assignUserId(load<Book>(KEYS.books), userId)
-    const localReviews = assignUserId(load<ReviewLayer>(KEYS.reviews), userId)
-    const localQuotes = assignUserId(load<Quote>(KEYS.quotes), userId)
-    const localSparks = assignUserId(load<Spark>(KEYS.sparks), userId)
-
-    const mergedBooks = mergeById(localBooks, booksRes.data ?? [], item => item.updated_at)
-    const mergedReviews = mergeById(localReviews, reviewsRes.data ?? [], item => item.created_at)
-    const mergedQuotes = mergeById(localQuotes, quotesRes.data ?? [], item => item.created_at)
-    const mergedSparks = mergeById(localSparks, sparksRes.data ?? [], item => item.created_at)
-
-    save(KEYS.books, mergedBooks)
-    save(KEYS.reviews, mergedReviews)
-    save(KEYS.quotes, mergedQuotes)
-    save(KEYS.sparks, mergedSparks)
-
-    await Promise.all([
-      upsertRemoteMany('books', mergedBooks),
-      upsertRemoteMany('review_layers', mergedReviews),
-      upsertRemoteMany('quotes', mergedQuotes),
-      upsertRemoteMany('sparks', mergedSparks),
-    ])
-
+    // Only queued user mutations are uploaded. Cached rows never resurrect remote deletions.
+    while (belongsToUser() && load<Pending>(PENDING_KEY).length) {
+      const op = load<Pending>(PENDING_KEY)[0]
+      const result = op.row
+        ? await supabase.from(op.table).upsert(op.row as never)
+        : await supabase.from(op.table).delete().eq(op.field ?? 'id', op.id)
+      if (result.error) throw result.error
+      if (!belongsToUser()) return
+      save(PENDING_KEY, load<Pending>(PENDING_KEY).filter(item => item.token !== op.token))
+    }
+    const tables = ['books', 'review_layers', 'quotes', 'sparks'] as const
+    const results = await Promise.all(tables.map(table => supabase.from(table).select('*').eq('user_id', userId)))
+    const error = results.find(result => result.error)?.error
+    if (error) throw error
+    if (!belongsToUser()) return
+    const keys = [KEYS.books, KEYS.reviews, KEYS.quotes, KEYS.sparks]
+    const migrationKey = scopedKey('shufang_queue_migrated_v1')
+    if (!localStorage.getItem(migrationKey)) {
+      const backup = keys.map(key => ({ key, rows: load<{id: string; updated_at?: string}>(key) }))
+      localStorage.setItem(scopedKey('shufang_pre_queue_backup'), JSON.stringify(backup))
+      backup.forEach(({ rows }, index) => rows.forEach(row => {
+        const remote = (results[index].data as unknown as typeof rows)?.find(item => item.id === row.id)
+        if (!remote || (row.updated_at && remote.updated_at && row.updated_at > remote.updated_at)) {
+          queueOperation(tables[index], row.id, row)
+        }
+      }))
+      localStorage.setItem(migrationKey, '1')
+    }
+    results.forEach((result, index) => {
+      let rows = (result.data ?? []) as unknown as Array<{id: string; [key: string]: unknown}>
+      // Edits made during a fetch stay visible and remain queued for the next pass.
+      load<Pending>(PENDING_KEY).filter(op => op.table === tables[index]).forEach(op => {
+        rows = rows.filter(row => op.field ? row[op.field] !== op.id : row.id !== op.id)
+        if (op.row) rows.push(op.row as typeof rows[number])
+      })
+      save(keys[index], rows)
+    })
+    syncState = { busy: false, error: '', lastSuccess: new Date().toISOString() }
+    localStorage.setItem(scopedKey('shufang_last_sync'), syncState.lastSuccess)
     notifyLibrarySynced()
   } catch (error) {
-    console.warn('[sync] Failed to sync cloud library', error)
+    syncState = { ...syncState, busy: false, error: error instanceof Error ? error.message : '云端请求失败，请重试' }
     throw error
+  } finally {
+    syncState.busy = false; statusChanged()
   }
+  if (belongsToUser() && load<Pending>(PENDING_KEY).length) await performSync(userId)
 }
 
 // ── Books ──────────────────────────────────────────────────────────────────

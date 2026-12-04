@@ -4,6 +4,7 @@ import type { Quote } from '../types'
 interface Props {
   quote: Quote
   onDelete: (id: string) => void
+  onEdit?: () => void
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -15,7 +16,7 @@ const COLOR_MAP: Record<string, string> = {
 
 const SOURCE_LABEL: Record<string, string> = { manual: '手动', kindle: 'Kindle' }
 
-export default function QuoteCard({ quote, onDelete }: Props) {
+export default function QuoteCard({ quote, onDelete, onEdit }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const borderColor = COLOR_MAP[quote.highlight_color ?? 'yellow'] ?? '#C4A84B'
   const date = new Date(quote.created_at).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
@@ -41,6 +42,7 @@ export default function QuoteCard({ quote, onDelete }: Props) {
           <span className="px-1.5 py-0.5 bg-black/8 rounded text-[10px]">{SOURCE_LABEL[quote.source]}</span>
         </div>
         <div className="flex items-center gap-2">
+          {onEdit && <button onClick={onEdit} className="text-xs text-[#746E62]">编辑</button>}
           {confirmDelete ? (
             <>
               <button onClick={() => onDelete(quote.id)} className="text-[11px] text-[#C5705A] hover:underline">确认删除</button>

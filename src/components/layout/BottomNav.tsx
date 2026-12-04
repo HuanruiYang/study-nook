@@ -1,8 +1,8 @@
 import { NavLink } from 'react-router-dom'
 
 const NAV_ITEMS = [
-  { to: '/', label: '随感', end: true },
-  { to: '/shelf/time', label: '札记', end: true },
+  { to: '/', label: '聚焦', end: true },
+  { to: '/shelf/time', label: '笔记', end: true },
   { to: '/shelf/books', label: '书架', end: true },
   { to: '/year', label: '统计', end: true },
   { to: '/account', label: '账号', end: true },
