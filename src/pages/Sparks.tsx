@@ -50,7 +50,6 @@ export default function Sparks() {
   return (
     <div className="page-frame">
       <header className="mb-3 md:mb-8">
-        <p className="page-kicker mb-1 md:mb-2">Dev notes</p>
         <h1 className="serif-title page-title">开发笔记</h1>
       </header>
 

@@ -70,7 +70,6 @@ export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCanc
               }`}
             >
               <span className="block text-[13px] font-medium">{item.label}</span>
-              <span className="mt-0.5 hidden text-[11px] leading-snug opacity-80 sm:block">{item.hint}</span>
             </button>
           ))}
         </div>
@@ -80,7 +79,7 @@ export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCanc
         <input
           value={label}
           onChange={e => setLabel(e.target.value)}
-          placeholder="感受标题（选填，如：开始前的期待、读到一半的困惑、合上书后的余味）"
+          placeholder="标题（选填）"
           className="flex-1 bg-transparent border-b border-black/20 pb-1 text-[14px] text-[#3D3A32] outline-none placeholder-[#7A7468]"
         />
         <div className="flex items-center gap-1.5">
@@ -97,7 +96,7 @@ export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCanc
           ref={textareaRef}
           value={content}
           onChange={e => setContent(e.target.value)}
-          placeholder="写下此刻对这本书的感受……可以记录读之前的期待、阅读之中的触动，或读之后留下的想法。支持 ### 小标题"
+          placeholder="写下想法…"
           rows={4}
           className="w-full resize-none overflow-hidden bg-transparent text-[14px] leading-relaxed text-[#3D3A32] outline-none placeholder-[#7A7468] md:text-[15px]"
           style={{ fontFamily: '"Georgia", "Noto Serif SC", serif' }}

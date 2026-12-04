@@ -148,7 +148,7 @@ export default function BookDetail() {
         </div>
       )}
 
-      {readingStatus(book) === 'paused' && <p className="mb-4 text-sm text-[#746E62]">暂放原因：{pauseReason(book) || '未填写'} · 可在编辑中恢复阅读</p>}
+      {readingStatus(book) === 'paused' && pauseReason(book) && <p className="mb-4 text-sm text-[#746E62]">{pauseReason(book)}</p>}
       {/* Tabs */}
       <div className="mobile-scroll mb-3 flex border-b border-black/10 md:mb-6 md:overflow-visible">
         {([
@@ -170,7 +170,7 @@ export default function BookDetail() {
         <div>
           <div className="mb-2.5 grid gap-2.5 md:mb-4 md:gap-4">
             {layers.length === 0 && !showEditor && (
-              <p className="py-3 text-[13px] text-[#7A7468] md:py-4 md:text-[14px]">还没有想法。可以先写下读之前的期待，也可以记录阅读之中的触动或读之后的回声。</p>
+              <p className="py-3 text-[13px] text-[#7A7468] md:py-4 md:text-[14px]">暂无想法</p>
             )}
             {layers.slice().sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
               .map(l => (

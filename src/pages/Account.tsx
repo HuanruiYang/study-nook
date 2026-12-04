@@ -53,9 +53,7 @@ export default function Account() {
   return (
     <div className="page-frame">
       <header className="mb-3 md:mb-8">
-        <p className="page-kicker mb-1 md:mb-2">Account</p>
         <h1 className="serif-title page-title">账号</h1>
-        <p className="mt-1 text-[12px] text-[#57534B] md:mt-3 md:text-[15px]">管理登录状态和多端同步。</p>
       </header>
 
       <section className="grid gap-3 md:gap-6 lg:grid-cols-[1fr_320px]">
@@ -85,9 +83,6 @@ export default function Account() {
             ))}
           </div>
 
-          <div className="mt-5 rounded-[8px] bg-[#F4EFE4]/72 p-4 text-[13px] leading-relaxed text-[#57534B]">
-            同一邮箱和密码登录的设备会使用同一个云端账号。新增、编辑、删除书籍和札记后，会先保存在本机，再同步到 Supabase；另一台设备登录后会自动拉取同一账号的数据。
-          </div>
 
           <div className="mt-4 flex flex-col gap-3 rounded-[8px] border border-[#5F8265]/16 bg-[#5F8265]/8 p-4 md:flex-row md:items-center md:justify-between">
             <div>
@@ -110,9 +105,6 @@ export default function Account() {
         <aside className="warm-card h-fit rounded-[8px] p-4 md:p-6">
           <button onClick={() => navigate('/sparks')} className="ghost-button mb-5 w-full rounded-lg py-3 text-sm">开发笔记 →</button>
           <h2 className="text-[16px] font-semibold text-[#26241F]">切换账号</h2>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#6F6A60]">
-            退出后会回到登录页。本机缓存会按账号隔离保存，换回同一账号时会继续同步该账号的数据。
-          </p>
           <button onClick={handleSignOut} className="mt-5 w-full rounded-[8px] border border-[#BC644E]/24 bg-[#BC644E]/10 py-3 text-[14px] font-medium text-[#A64F3E] hover:bg-[#BC644E]/14">
             退出并切换账号
           </button>

@@ -48,9 +48,7 @@ export default function YearMap() {
   return (
     <div className="page-frame">
       <header className="mb-3 md:mb-8">
-        <p className="page-kicker mb-1 md:mb-2">Stats</p>
         <h1 className="serif-title page-title">统计</h1>
-        <p className="mt-1 text-[12px] text-[#57534B] md:mt-3 md:text-[15px]">用更清晰的方式回看阅读进度与札记输出。</p>
       </header>
 
       <section className="mb-3 grid grid-cols-2 gap-2 md:mb-6 md:gap-4 lg:grid-cols-4">
@@ -86,9 +84,6 @@ export default function YearMap() {
               </div>
             ))}
           </div>
-          <p className="mt-4 border-t border-dashed border-[#26241F]/14 pt-2.5 text-[11px] text-[#6F6A60] md:mt-20 md:pt-5 md:text-[13px]">
-            ⓘ 按书目看札记条数和字数，回顾阅读与输出情况。
-          </p>
         </div>
 
         <div className="warm-card rounded-[8px] p-2.5 md:p-6">
@@ -106,9 +101,6 @@ export default function YearMap() {
               </div>
             ))}
           </div>
-          <p className="mt-4 border-t border-dashed border-[#26241F]/14 pt-2.5 text-[11px] text-[#6F6A60] md:mt-14 md:pt-5 md:text-[13px]">
-            ⓘ 条数为札记记录数，字数为全部札记累计字数。
-          </p>
         </div>
       </section>
     </div>

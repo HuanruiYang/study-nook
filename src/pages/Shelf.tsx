@@ -169,9 +169,6 @@ export default function Shelf() {
       <header className="mb-3 flex flex-col gap-2.5 md:mb-8 md:gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="serif-title page-title">{mode === 'time' ? '笔记' : '书架'}</h1>
-          {mode === 'time' && (
-            <p className="hidden text-[13px] text-[#57534B] md:mt-3 md:block md:text-[15px]">按时间记录你的阅读思考，所有札记按月、日归档。</p>
-          )}
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-2 md:flex md:gap-3">
           <label className="field flex h-9 w-full items-center gap-2 rounded-[8px] px-3 text-[13px] text-[#6F6A60] md:h-11 md:w-[300px] md:text-[14px]">
@@ -269,7 +266,7 @@ export default function Shelf() {
           <main className="space-y-4 md:space-y-9">
             {noteGroups.length === 0 && (
               <div className="warm-card rounded-[8px] p-5 text-center text-[13px] text-[#6F6A60] md:p-8 md:text-[15px]">
-                还没有匹配的笔记。点击“写笔记”，选择一本书，记下第一个想法。
+                暂无笔记
               </div>
             )}
             {noteGroups.map(([month, items]) => (
@@ -332,7 +329,6 @@ export default function Shelf() {
                   />
                 ))}
               </div>
-              <p className="mt-3 text-[11px] text-[#6F6A60]">颜色越深，表示当天记录的札记越多。</p>
             </div>
             <Link to="/year" className="mt-4 flex items-center gap-2 text-[13px] text-[#26241F] hover:text-[#3E684D] md:mt-7 md:text-[14px]">
               查看统计 <span>›</span>
