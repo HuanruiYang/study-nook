@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { hasSupabaseConfig } from '../lib/supabase'
 import OpenBookLogo from '../components/OpenBookLogo'
 
+import { isGuest, switchGuestMode } from '../lib/guest'
 const DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true' || !hasSupabaseConfig
 
 function getFriendlyAuthError(message: string) {
@@ -67,6 +68,12 @@ export default function Login() {
     setError('')
     setNotice('')
   }
+
+  if (isGuest) return (
+    <div className="grid min-h-svh place-items-center">
+      <button className="ink-button rounded-lg p-3" onClick={() => switchGuestMode(false)}>结束体验，返回登录</button>
+    </div>
+  )
 
   return (
     <div className="login-shell flex min-h-svh items-center justify-center px-4 py-8">
@@ -169,6 +176,11 @@ export default function Login() {
               </span>
             </button>
           </form>
+          <button type="button" disabled={loading} onClick={() => switchGuestMode(true)}
+            className="mt-3 min-h-11 w-full rounded-lg border border-[#5F8265]/40 bg-[#EEF3E8] text-sm font-medium text-[#36583C] hover:bg-[#DFEBD9]">
+            游客体验 · 免注册
+          </button>
+          <p className="mt-2 text-center text-xs text-[#6F6A60]">可试用示例书架和笔记。退出体验或关闭标签页后，修改会清除。</p>
         </section>
       </div>
     </div>

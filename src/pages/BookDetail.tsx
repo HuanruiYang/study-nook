@@ -1,3 +1,4 @@
+import { draftStorage } from '../lib/guest'
 import { useState } from 'react'
 import { useParams, Link, useSearchParams } from 'react-router-dom'
 import { v4 as uuid } from 'uuid'
@@ -231,7 +232,7 @@ export default function BookDetail() {
           {quotes.length === 0 && !showKindleImporter && (
             <p className="text-[14px] text-[#7A7468] py-4">还没有书摘。</p>
           )}
-          {quotes.map(q => <div id={q.id} key={q.id}><QuoteCard quote={q} onEdit={() => { Object.entries({ content: q.content, reflection: q.reflection ?? '', page: String(q.page ?? '') }).forEach(([field, value]) => { const key = `nook-quote:${user?.id}:${id}:${q.id}:${field}`; if (localStorage.getItem(key) === null) localStorage.setItem(key, value) }); setEditingQuote(q); setShowQuoteForm(true) }} onDelete={id => { deleteQuote(id); refreshQuotes() }} /></div>)}
+          {quotes.map(q => <div id={q.id} key={q.id}><QuoteCard quote={q} onEdit={() => { Object.entries({ content: q.content, reflection: q.reflection ?? '', page: String(q.page ?? '') }).forEach(([field, value]) => { const key = `nook-quote:${user?.id}:${id}:${q.id}:${field}`; if (draftStorage.getItem(key) === null) draftStorage.setItem(key, value) }); setEditingQuote(q); setShowQuoteForm(true) }} onDelete={id => { deleteQuote(id); refreshQuotes() }} /></div>)}
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { draftStorage } from '../lib/guest'
 import { useState, useRef, useEffect } from 'react'
 import { v4 as uuid } from 'uuid'
 import type { ReviewLayer } from '../types'
@@ -22,8 +23,8 @@ export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCanc
   const [stage, setStage] = useState<NonNullable<ReviewLayer['stage']>>(initial?.stage ?? 'during')
   const [label, setLabel] = useState(initial?.label ?? '')
   const draftKey = `nook-draft:${userId}:${bookId}:${initial?.id ?? 'new'}`
-  const [content, setContent] = useState(() => localStorage.getItem(draftKey) ?? initial?.content ?? '')
-  useEffect(() => { localStorage.setItem(draftKey, content) }, [draftKey, content])
+  const [content, setContent] = useState(() => draftStorage.getItem(draftKey) ?? initial?.content ?? '')
+  useEffect(() => { draftStorage.setItem(draftKey, content) }, [draftKey, content])
   const [color, setColor] = useState(initial?.color ?? bookColor)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -39,7 +40,7 @@ export default function ReviewEditor({ bookId, bookColor, userId, onSave, onCanc
   function handleSave() {
     if (!content.trim()) return
     const stageLabel = STAGES.find(s => s.key === stage)?.label ?? '阅读感受'
-    localStorage.removeItem(draftKey)
+    draftStorage.removeItem(draftKey)
     onSave({
       id: initial?.id ?? uuid(),
       user_id: userId,

@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import type { User, Session } from '@supabase/supabase-js'
 import { hasSupabaseConfig, supabase } from '../lib/supabase'
 
-const DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true' || !hasSupabaseConfig
+import { isGuest, switchGuestMode } from '../lib/guest'
+const DEV_MODE = isGuest || import.meta.env.VITE_DEV_MODE === 'true' || !hasSupabaseConfig
 const DEV_SESSION_KEY = 'shufang_dev_session'
 
 export const isDevMode = DEV_MODE
@@ -14,7 +15,7 @@ function cleanAuthRedirectUrl() {
 
 function makeDevUser(email: string): User {
   return {
-    id: 'dev-user-001',
+    id: isGuest ? 'guest' : 'dev-user-001',
     email,
     app_metadata: {},
     user_metadata: {},
@@ -30,6 +31,7 @@ function makeDevSession(email: string): Session {
 
 let cachedSession: Session | null = null
 function initialSession() {
+  if (isGuest) return makeDevSession('游客体验')
   if (DEV_MODE) {
     const email = localStorage.getItem(DEV_SESSION_KEY)
     return email ? makeDevSession(email) : null
@@ -120,6 +122,7 @@ export function useAuth() {
   }
 
   async function signOut() {
+    if (isGuest) return switchGuestMode(false)
     if (DEV_MODE) {
       localStorage.removeItem(DEV_SESSION_KEY)
       cachedSession = null

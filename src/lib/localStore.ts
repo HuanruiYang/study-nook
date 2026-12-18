@@ -1,6 +1,9 @@
 import type { Book, ReviewLayer, Quote, Spark } from '../types'
 import { hasSupabaseConfig, supabase, type Database } from './supabase'
 
+import { isGuest } from './guest'
+
+const libraryStorage = isGuest ? sessionStorage : localStorage
 const KEYS = {
   books: 'shufang_books',
   reviews: 'shufang_reviews',
@@ -17,7 +20,7 @@ type TableName = keyof Database['public']['Tables']
 type TableRow<T extends TableName> = Database['public']['Tables'][T]['Row']
 
 function activeUserId() {
-  return localStorage.getItem(ACTIVE_USER_KEY)
+  return isGuest ? 'guest' : localStorage.getItem(ACTIVE_USER_KEY)
 }
 
 function scopedKey(key: string) {
@@ -27,14 +30,14 @@ function scopedKey(key: string) {
 
 function rawLoad<T>(key: string): T[] {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? '[]')
+    return JSON.parse(libraryStorage.getItem(key) ?? '[]')
   } catch {
     return []
   }
 }
 
 function rawSave<T>(key: string, items: T[]) {
-  localStorage.setItem(key, JSON.stringify(items))
+  libraryStorage.setItem(key, JSON.stringify(items))
 }
 
 function load<T>(key: string): T[] {
@@ -50,7 +53,7 @@ function notifyLibrarySynced() {
 }
 
 function cloudEnabled() {
-  return Boolean(activeUserId() && hasSupabaseConfig && !DEV_MODE)
+  return !isGuest && Boolean(activeUserId() && hasSupabaseConfig && !DEV_MODE)
 }
 
 type Pending = { token: string; table: TableName; id: string; row?: unknown; field?: string }
@@ -60,6 +63,7 @@ let syncState = { busy: false, error: '', lastSuccess: '' }
 export function getSyncState() { return { ...syncState, lastSuccess: syncState.lastSuccess || localStorage.getItem(scopedKey('shufang_last_sync')) || '', pending: load<Pending>(PENDING_KEY).length } }
 function statusChanged() { window.dispatchEvent(new Event(SYNC_STATUS_EVENT)) }
 function queueOperation(table: TableName, id: string, row?: unknown, field?: string) {
+  if (isGuest) return notifyLibrarySynced()
   const operations = load<Pending>(PENDING_KEY).filter(op => !(op.table === table && op.id === id && op.field === field))
   operations.push({ token: crypto.randomUUID(), table, id, row, field })
   save(PENDING_KEY, operations)
@@ -89,6 +93,7 @@ function migrateLegacyData(userId: string) {
 }
 
 export function setActiveLibraryUser(userId: string | null) {
+  if (isGuest) return
   if (userId) {
     localStorage.setItem(ACTIVE_USER_KEY, userId)
     migrateLegacyData(userId)
@@ -100,6 +105,7 @@ export function setActiveLibraryUser(userId: string | null) {
 let syncPromise: Promise<void> | undefined
 let syncUserId: string | undefined
 export function syncCloudLibrary(userId: string): Promise<void> {
+  if (isGuest) return Promise.resolve()
   if (syncPromise) {
     if (syncUserId === userId) return syncPromise
     return syncPromise.catch(() => {}).then(() => activeUserId() === userId ? syncCloudLibrary(userId) : undefined)
@@ -172,6 +178,7 @@ export function getBooks(): Book[] {
 }
 
 export function ensureDemoLibrary(userId: string) {
+  if (isGuest && sessionStorage.getItem(scopedKey(KEYS.books)) !== null) return
   const now = new Date()
   const iso = (daysAgo: number) => {
     const d = new Date(now)
